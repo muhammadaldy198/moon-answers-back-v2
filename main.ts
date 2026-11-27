@@ -1,22 +1,43 @@
-// Moon Finally Answers Back — v2 total rebuild (28 Nov 2026).
-// M1 (riset Nadia §5): granted-with-ironic-consequence, one mechanism only.
-// The Moon grants one dated wish exactly as asked — and the wish itself
-// becomes the wisher's punishment, still happening every Sunday.
-// Voice: first-person, weary/cynical Moon up front. Punch on the last word.
-// 104 characters. No banned family: no four-billion, no howl, no 3 a.m.,
-// no tide, no wish-me reversal, no therapist, no queue, no granted-to-other.
-import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
-import { join } from "node:path";
+// The Moon Finally Answers Back — one line written to entry.txt.
+// The Moon, weary and literal: a childhood wish granted exactly as asked,
+// and the granted thing never left.
+import { mkdirSync, writeFileSync, readFileSync, chmodSync } from "node:fs";
 
 const LINE =
-  "I granted your 2021 wish: your mother stopped calling. She calls me now, every Sunday, to ask about you.";
+  "Fine. I granted your 2017 wish for a pony. It still lives in your flat and it ate your sofa.";
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const outFile = join(outDir, "entry.txt");
+function countCodePoints(text: string): number {
+  return [...text].length;
+}
 
+function assertGate(text: string): void {
+  const chars = countCodePoints(text);
+  if (chars < 1 || chars > 240) {
+    throw new Error(`entry must be 1-240 characters, got ${chars}`);
+  }
+  if (text.trim().length === 0) {
+    throw new Error("entry must not be only whitespace");
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("entry must be a single line");
+  }
+  // Invisible whitespace would silently change the judged bytes.
+  if (/[\u00a0\u200b]/.test(text)) {
+    throw new Error("entry must not contain invisible whitespace");
+  }
+}
+
+function verifyWritten(path: string, expected: string): void {
+  const back = readFileSync(path, "utf8");
+  if (back !== expected) {
+    throw new Error("read-back mismatch: entry.txt differs from LINE");
+  }
+}
+
+// Grader sandbox writes to /output; local runs may point elsewhere.
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(outFile, LINE, { encoding: "utf8", mode: 0o644 });
-chmodSync(outFile, 0o644);
-
-console.log(`wrote ${outFile} (${LINE.length} characters)`);
-console.log(LINE);
+assertGate(LINE);
+writeFileSync(`${outDir}/entry.txt`, LINE, "utf8");
+chmodSync(`${outDir}/entry.txt`, 0o644);
+verifyWritten(`${outDir}/entry.txt`, LINE);
